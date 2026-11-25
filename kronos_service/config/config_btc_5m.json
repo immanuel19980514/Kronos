@@ -4,7 +4,7 @@
 
     "EXCHANGE": "binance",                              //构造user_data/data/binance/
     "PAIR": "BTC/USDT:USDT",
-    "INFORMATIVE_PAIRS": ["ETH/USDT:USDT", "SOL/USDT:USDT"],
+    "INFORMATIVE_PAIRS": [], //"ETH/USDT:USDT", "SOL/USDT:USDT"
     "TIMEFRAME": "5m",
     "TRADING_MODE": "futures",
     "VERBOSE": true,                                    //打印详细日志

@@ -39,19 +39,56 @@ from bridge import KronosBridge  # noqa: E402
 # ------------------------------------------------------------------
 # 日志
 # ------------------------------------------------------------------
+_LOG_FMT = logging.Formatter("%(asctime)s %(levelname)s %(message)s", "%Y-%m-%d %H:%M:%S")
+
+
+def _log_file_path(date_str: str = None) -> str:
+    """日志文件路径，文件名带日期，如 daemon_5m_2026-11-13.log"""
+    if date_str is None:
+        date_str = time.strftime("%Y-%m-%d")
+    return os.path.join(C.LOG_DIR, f"daemon_{C.TIMEFRAME}_{date_str}.log")
+
+
+def _file_handler(logger: logging.Logger) -> logging.FileHandler:
+    """返回 logger 上的 FileHandler（没有则返回 None）"""
+    for h in logger.handlers:
+        if isinstance(h, logging.FileHandler):
+            return h
+    return None
+
+
+def switch_log_file_if_needed(logger: logging.Logger, today: str):
+    """
+    若当前日期与日志文件名中的日期不一致，关闭旧文件 handler 并创建新的。
+    每天 0 点后的第一轮循环触发切换。
+    """
+    fh = _file_handler(logger)
+    expected = _log_file_path(today)
+    if fh is None or fh.baseFilename == expected:
+        return
+    logger.info(f"日期变更，切换日志文件 -> {expected}")
+    fmt = fh.formatter or _LOG_FMT
+    fh.close()
+    logger.removeHandler(fh)
+    new_fh = logging.FileHandler(expected, encoding="utf-8")
+    new_fh.setFormatter(fmt)
+    logger.addHandler(new_fh)
+
+
 def setup_logger() -> logging.Logger:
     os.makedirs(C.LOG_DIR, exist_ok=True)
-    path = os.path.join(C.LOG_DIR, f"daemon_{C.TIMEFRAME}.log")
     logger = logging.getLogger("kronos")
     logger.setLevel(logging.INFO)
     logger.handlers.clear()
-    fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s", "%Y-%m-%d %H:%M:%S")
-    fh = logging.FileHandler(path, encoding="utf-8")
-    fh.setFormatter(fmt)
+
     sh = logging.StreamHandler(sys.stdout)
-    sh.setFormatter(fmt)
-    logger.addHandler(fh)
+    sh.setFormatter(_LOG_FMT)
     logger.addHandler(sh)
+
+    path = _log_file_path()
+    fh = logging.FileHandler(path, encoding="utf-8")
+    fh.setFormatter(_LOG_FMT)
+    logger.addHandler(fh)
     logger.info(f"日志文件: {path}")
     return logger
 
@@ -325,30 +362,59 @@ def main():
 
     #1.单次预测模式
     if args.once:
+        today = time.strftime("%Y-%m-%d")
+        switch_log_file_if_needed(logger, today)
+        logger.warning("=" * 68)
+        logger.warning(f"▶ 本轮开始 [单次模式] | timeframe={C.TIMEFRAME}")
+        logger.warning("=" * 68)
         t0 = time.perf_counter()
         stat = run_once(bridge, logger, args.source, force=args.force)
-        logger.info(f"单次预测结束: {stat.get('ok')} {stat.get('reason', '')} 耗时 {time.perf_counter() - t0:.2f}s")
+        elapsed = time.perf_counter() - t0
+        logger.info(f"单次预测结束: {stat.get('ok')} {stat.get('reason', '')} 耗时 {elapsed:.2f}s")
+        logger.warning("=" * 68)
+        logger.warning(f"◀ 本轮结束 [单次模式] | ok={stat.get('ok')} 耗时={elapsed:.2f}s")
+        logger.warning("=" * 68)
         return
 
     #2.循环预测模式
+    current_date = time.strftime("%Y-%m-%d")
     while True:
+        # 日期变更检测：0 点后的第一轮切换到新的日志文件
+        today = time.strftime("%Y-%m-%d")
+        if today != current_date:
+            switch_log_file_if_needed(logger, today)
+            current_date = today
+
         #循环时间的控制，先计算下一个执行时间点，然后等待下一个时间点
         # delay 按周期错峰：5m 先跑，30m/4h 依次延后，避免同一整点抢 CPU
         target = next_run_at(time.time(), tf_sec, delay)
         logger.info(f"下次执行: {_fmt(target)} （等待 {target - time.time():.0f}s）")
         wait_until(target)
 
+        # 本轮开始标记（WARNING 级别，醒目）
+        logger.warning("=" * 68)
+        logger.warning(f"▶ 本轮开始 | 计划执行={_fmt(target)} | timeframe={C.TIMEFRAME}")
+        logger.warning("=" * 68)
+
         try:
             #同样地，run_once执行一次预测流程
             t0 = time.perf_counter()
             stat = run_once(bridge, logger, args.source, force=args.force)
-            logger.info(f"单次预测结束: {stat.get('ok')} {stat.get('reason', '')} 耗时 {time.perf_counter() - t0:.2f}s")
+            elapsed = time.perf_counter() - t0
+            logger.info(f"单次预测结束: {stat.get('ok')} {stat.get('reason', '')} 耗时 {elapsed:.2f}s")
             if stat.get("ok"):
                 if last_origin is not None and stat["origin"] <= last_origin:
                     logger.info(f"origin {_fmt(stat['origin'])} 已存在，跳过")
                 last_origin = stat["origin"]
         except Exception:                                    # noqa: BLE001
             logger.error("本轮异常，继续下一轮:\n" + traceback.format_exc())
+            elapsed = -1.0
+            stat = {"ok": False, "reason": "exception"}
+
+        # 本轮结束标记（WARNING 级别，醒目）
+        logger.warning("=" * 68)
+        logger.warning(f"◀ 本轮结束 | ok={stat.get('ok')} 耗时={elapsed:.2f}s")
+        logger.warning("=" * 68)
 
 
 if __name__ == "__main__":
