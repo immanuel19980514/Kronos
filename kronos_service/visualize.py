@@ -26,7 +26,7 @@ import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 
 # Windows 下中文与负号正常显示
-plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "Arial"]
+plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "Arial", "Noto Sans CJK SC", "Noto Sans CJK JP", "WenQuanYi Zen Hei", "WenQuanYi Micro Hei"]
 plt.rcParams["axes.unicode_minus"] = False
 
 # K 线颜色（绿涨红跌，与 freqtrade / 交易所口径一致）

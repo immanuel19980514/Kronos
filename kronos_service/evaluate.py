@@ -14,8 +14,12 @@ Kronos 预测准确度评估脚本。
         --model-dir models/Kronos-base --step 1
 
     每日数据库的验证
-    python evaluate.py -c config/config_btc_5m_evaluate.json --from-db --source api 
-    --start 2026-10-29 --end 2026-10-29 --step 1 --limit 300 --save-fig
+    vps
+    cd ~/git/kronos/kronos_service
+    source ../.venv/bin/activate
+    python evaluate.py -c config/config_btc_5m_evaluate.json --from-db --source api --start 2026-11-27 --step 3 --limit 10 --save-fig
+
+    
 
 输出：
     * 终端打印汇总指标（方向准确率、RMSE、信号命中率...）
@@ -615,7 +619,7 @@ def _plot_page(df: pd.DataFrame, rows: list, out_path: str,
     import matplotlib.dates as mdates
     import matplotlib.pyplot as plt
 
-    plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "Arial"]
+    plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "Arial", "Noto Sans CJK SC", "Noto Sans CJK JP", "WenQuanYi Zen Hei", "WenQuanYi Micro Hei"]
     plt.rcParams["axes.unicode_minus"] = False
 
     n = len(rows)

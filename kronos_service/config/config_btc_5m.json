@@ -47,12 +47,12 @@
     "THETA": 0.002,
     "MIN_RR": 1.00,
 
-    "CLOSE_DELAY_SEC": 20,
+    "CLOSE_DELAY_SEC": 20,  //默认值20秒
     // 按周期错峰：同一整点 5m/30m/4h 都会触发，用不同延迟让三个实例串行，
-    // 避免同时抢 CPU。未配置的周期回落到 CLOSE_DELAY_SEC。
+    // 避免同时抢 CPU。未配置的周期回落到 CLOSE_DELAY_SEC这个默认值。
     // 建议值 = 前一个实例的典型耗时：5m ~90s、30m ~90s，故 30m 延后 120s、
-    // 4h 延后 240s（4h 周期下 4 分钟延迟可忽略）。若实测更快可自行调小。
-    "CLOSE_DELAY_BY_TF": {"5m": 20, "30m": 120, "4h": 240},
+    // 4h 延后 720s（4h 周期下 12 分钟延迟可忽略）。若实测更快可自行调小。
+    "CLOSE_DELAY_BY_TF": {"5m": 20, "30m": 120, "4h": 720},
     "POLL_RETRY": 4,
     "POLL_RETRY_INTERVAL": 5,
 

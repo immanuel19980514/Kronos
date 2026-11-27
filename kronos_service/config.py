@@ -103,11 +103,7 @@ def _post_load():
 
     # 模型权重候选（硬编码展开 HF 缓存路径）
     g["MODEL_DIR_CANDIDATES"] = [
-        os.path.join(g["KRONOS_ROOT"], "models", "Kronos-small"),
-        os.path.expanduser(
-            r"~\.cache\huggingface\hub\models--NeoQuasar--Kronos-small"
-            r"\snapshots\901c26c1332695a2a8f243eb2f37243a37bea320"
-        ),
+        os.path.join(g["KRONOS_ROOT"], "models", "Kronos-base"),
         os.environ.get("KRONOS_MODEL_DIR", ""),
     ]
     g["TOKENIZER_DIR_CANDIDATES"] = [
