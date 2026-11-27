@@ -23,7 +23,7 @@
 
     "LOOKBACK": 150,                                //30m周期下，150个k线，3.1天
     "MIN_LOOKBACK": 50,
-    "LONG_LEN": 50,
+    "LONG_LEN": 40,
     "SHORT_LEN": 12,
     "SAMPLE_COUNT": 5,
     "MAX_CONTEXT": 512,
@@ -32,7 +32,7 @@
     "TOP_P": 0.9,
     "CLIP": 5.0,
     "DEVICE": "cpu",
-    "CPU_THREADS": 8,
+    "CPU_THREADS": 1,
     "SINGLE_ROLLOUT": false,
 
     "ZZ_HIST_BARS": 10,

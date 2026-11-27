@@ -32,7 +32,7 @@
     "TOP_P": 0.9,
     "CLIP": 5.0,
     "DEVICE": "cpu",
-    "CPU_THREADS": 8,
+    "CPU_THREADS": 1,
     "SINGLE_ROLLOUT": false,                        //是否直接从长周期截取，不预测短周期
 
     "ZZ_HIST_BARS": 10,
