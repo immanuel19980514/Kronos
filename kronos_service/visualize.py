@@ -73,7 +73,7 @@ def figure_name(main: dict) -> str:
     """按预测关键信息构造文件名"""
     pair_tag = main["pair"].replace("/", "").replace(":", "")
     origin_tag = pd.Timestamp(main["origin_dt"]).strftime("%Y%m%d_%H%M")
-    now_tag = pd.Timestamp.now().strftime("%Y%m%d_%H%M%S")   # 生成时刻，避免同 origin 覆盖
+    now_tag = time.strftime("%Y%m%d_%H%M%S", time.gmtime())  # 生成时刻(UTC)，避免同 origin 覆盖
     return (f"{pair_tag}_{main['timeframe']}_{origin_tag}_"
             f"{main['signal']}_conf{main['confidence']:.2f}"
             f"_slen{main['short_len']}_{now_tag}.png")
@@ -149,17 +149,17 @@ def save_figure(df_hist: pd.DataFrame, long_paths: list, short_paths: list,
 # ------------------------------------------------------------------
 # 总图：把一段时间内的所有预测序列画在同一个面板里
 # ------------------------------------------------------------------
-def _fmt_local(ts, fmt="%m-%d %H:%M") -> str:
-    """unix 秒 -> 本地时间字符串（总图区间用本地时间标注，与输出时间点口径一致）"""
-    return time.strftime(fmt, time.localtime(ts)) if ts is not None else "最早"
+def _fmt_utc(ts, fmt="%m-%d %H:%M") -> str:
+    """unix 秒 -> UTC 时间字符串（总图区间用 UTC 标注，与输出时间点口径一致）"""
+    return time.strftime(fmt, time.gmtime(ts)) if ts is not None else "最早"
 
 
 def _many_figure_name(kind: str, start, end) -> str:
-    """总图文件名，命名风格与 figure_name 一致，区间为本地时间"""
+    """总图文件名，命名风格与 figure_name 一致，区间为 UTC 时间"""
     pair_tag = C.PAIR.replace("/", "").replace(":", "")
-    now_tag = pd.Timestamp.now().strftime("%Y%m%d_%H%M%S")   # 生成时刻，避免覆盖
+    now_tag = time.strftime("%Y%m%d_%H%M%S", time.gmtime())  # 生成时刻(UTC)，避免覆盖
     return (f"{pair_tag}_{C.TIMEFRAME}_many_{kind}_"
-            f"{_fmt_local(start, '%Y%m%d_%H%M')}-{_fmt_local(end, '%Y%m%d_%H%M')}"
+            f"{_fmt_utc(start, '%Y%m%d_%H%M')}-{_fmt_utc(end, '%Y%m%d_%H%M')}"
             f"_{now_tag}.png")
 
 
@@ -208,7 +208,7 @@ def _many_figure(kind: str, df_hist: pd.DataFrame = None,
     ax.plot([], [], color=color, lw=1.2,
             label=f"{label}预测路径（共{len(groups)}条）")
     ax.set_title(f"{C.PAIR} {C.TIMEFRAME} | {label}预测总图 | "
-                 f"{_fmt_local(start)} ~ {_fmt_local(end)}（本地时间）", fontsize=12)
+                 f"{_fmt_utc(start)} ~ {_fmt_utc(end)}（UTC）", fontsize=12)
     ax.set_ylabel("Price")
     ax.set_xlabel("Time (UTC)")
     ax.legend(loc="upper left", fontsize=9)

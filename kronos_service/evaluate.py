@@ -17,7 +17,7 @@ Kronos 预测准确度评估脚本。
     vps
     cd ~/git/kronos/kronos_service
     source ../.venv/bin/activate
-    python evaluate.py -c config/config_btc_5m_evaluate.json --from-db --source api --start 2026-11-27 --step 3 --limit 10 --save-fig
+    python evaluate.py -c config/config_btc_5m_evaluate.json --from-db --source api --start 2026-11-27 --step 5 --limit 10 --save-fig
 
     
 
@@ -569,9 +569,9 @@ def load_db_rows(pair: str, timeframe: str, start: str = None,
 # 4c. 预测 vs 实际 可视化
 # ======================================================================
 def _default_fig_path(n: int, pair: str) -> str:
-    """默认输出到 data 目录，文件名带样本数与生成时刻"""
+    """默认输出到 data 目录，文件名带样本数与生成时刻(UTC)"""
     tag = pair.replace("/", "").replace(":", "")
-    ts = pd.Timestamp.now().strftime("%Y%m%d_%H%M%S")
+    ts = time.strftime("%Y%m%d_%H%M%S", time.gmtime())
     return os.path.join(_HERE, "data",
                         f"eval_pred_{tag}_{C.TIMEFRAME}_{n}p_{ts}.png")
 

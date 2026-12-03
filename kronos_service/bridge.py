@@ -548,7 +548,7 @@ class KronosBridge:
         main = {
             "pair": pair, "timeframe": C.TIMEFRAME,
             "origin_ts": origin_ts, "origin_dt": origin_dt,
-            "created_at": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "created_at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()),  # UTC
             "ref_close": ref_close,
             "lookback": lookback,          # 实际窗口长度（数据不足时可能 < 配置值 420）
             "sample_count": C.SAMPLE_COUNT,

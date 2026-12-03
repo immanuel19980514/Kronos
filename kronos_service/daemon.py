@@ -39,13 +39,19 @@ from bridge import KronosBridge  # noqa: E402
 # ------------------------------------------------------------------
 # 日志
 # ------------------------------------------------------------------
-_LOG_FMT = logging.Formatter("%(asctime)s %(levelname)s %(message)s", "%Y-%m-%d %H:%M:%S")
+_LOG_FMT = logging.Formatter("%(asctime)s UTC %(levelname)s %(message)s", "%Y-%m-%d %H:%M:%S")
+_LOG_FMT.converter = time.gmtime        # 日志时间统一为 UTC（默认是本地时间）
+
+
+def _today_utc() -> str:
+    """当前 UTC 日期，如 2026-11-13"""
+    return time.strftime("%Y-%m-%d", time.gmtime())
 
 
 def _log_file_path(date_str: str = None) -> str:
-    """日志文件路径，文件名带日期，如 daemon_5m_2026-11-13.log"""
+    """日志文件路径，文件名带 UTC 日期，如 daemon_5m_2026-11-13.log"""
     if date_str is None:
-        date_str = time.strftime("%Y-%m-%d")
+        date_str = _today_utc()
     return os.path.join(C.LOG_DIR, f"daemon_{C.TIMEFRAME}_{date_str}.log")
 
 
@@ -117,10 +123,10 @@ def wait_until(target: float, stop_check=None) -> bool:
 
 def _many_figure_window(origin: int):
     """
-    判断本轮是否到达「输出总图」的时间点（本地时间 FIGURE_MANY_PERIOD 整点边界）。
+    判断本轮是否到达「输出总图」的时间点（UTC 时间 FIGURE_MANY_PERIOD 整点边界）。
 
     触发条件：本轮处理的 K 线的下一根开盘时刻恰好落在输出边界上
-    （period=4 时每天的 0/4/8/12/16/20 点），每个边界只触发一次。
+    （period=4 时每天的 0/4/8/12/16/20 点 UTC），每个边界只触发一次。
     用 origin 而不是当前墙钟判断，预测耗时不影响触发，也不会同边界重复输出。
 
     :return: (start, end) unix 秒 = [上一个输出点, 当前输出点)；未触发返回 (None, None)
@@ -130,8 +136,8 @@ def _many_figure_window(origin: int):
 
     step = period * 3600
     next_open = origin + tf_sec
-    lt = time.localtime(next_open)
-    sec_of_day = lt.tm_hour * 3600 + lt.tm_min * 60 + lt.tm_sec
+    ut = time.gmtime(next_open)
+    sec_of_day = ut.tm_hour * 3600 + ut.tm_min * 60 + ut.tm_sec
     if sec_of_day % step != 0:
         return None, None
     return next_open - step, next_open
@@ -362,7 +368,7 @@ def main():
 
     #1.单次预测模式
     if args.once:
-        today = time.strftime("%Y-%m-%d")
+        today = _today_utc()
         switch_log_file_if_needed(logger, today)
         logger.warning("=" * 68)
         logger.warning(f"▶ 本轮开始 [单次模式] | timeframe={C.TIMEFRAME}")
@@ -377,10 +383,10 @@ def main():
         return
 
     #2.循环预测模式
-    current_date = time.strftime("%Y-%m-%d")
+    current_date = _today_utc()
     while True:
-        # 日期变更检测：0 点后的第一轮切换到新的日志文件
-        today = time.strftime("%Y-%m-%d")
+        # 日期变更检测（UTC 0 点）：0 点后的第一轮切换到新的日志文件
+        today = _today_utc()
         if today != current_date:
             switch_log_file_if_needed(logger, today)
             current_date = today
